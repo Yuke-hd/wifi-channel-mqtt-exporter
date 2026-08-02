@@ -1,6 +1,8 @@
 services:
   wifi-channel-exporter:
     build: .
+    image: wifi-channel-mqtt-exporter:latest
+    container_name: wifi-channel-mqtt-exporter
     restart: unless-stopped
     network_mode: host
     cap_add:
