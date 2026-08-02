@@ -1,0 +1,14 @@
+services:
+  wifi-channel-exporter:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    environment:
+      MQTT_HOST: ${MQTT_HOST:-192.168.0.55}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC: ${MQTT_TOPIC:-wifi/5ghz}
+      WIFI_SSID: ${WIFI_SSID:-ASUS_5G}
+      WIFI_INTERFACE: ${WIFI_INTERFACE:-}
+      SCAN_INTERVAL_SECONDS: ${SCAN_INTERVAL_SECONDS:-600}
