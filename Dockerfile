@@ -1,16 +1,26 @@
-FROM python:3.13-alpine3.23
+FROM golang:1.26-alpine3.23 AS builder
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+COPY main.go main_test.go ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go test ./... \
+    && CGO_ENABLED=0 go build \
+        -trimpath \
+        -ldflags="-s -w" \
+        -o /out/wifi-channel-mqtt-exporter \
+        .
+
+FROM alpine:3.23
 
 RUN apk add --no-cache iw \
     && test -x /usr/sbin/iw
 
-WORKDIR /app
+COPY --from=builder /out/wifi-channel-mqtt-exporter /usr/local/bin/wifi-channel-mqtt-exporter
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir --no-compile -r requirements.txt
-
-COPY --chmod=0444 wifi_channel_exporter.py ./
-
-CMD ["python", "wifi_channel_exporter.py"]
+ENTRYPOINT ["/usr/local/bin/wifi-channel-mqtt-exporter"]
