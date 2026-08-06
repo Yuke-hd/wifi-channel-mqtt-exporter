@@ -21,6 +21,8 @@ BSS aa:bb:cc:dd:ee:02(on wlan0)
 		Supported Channel Width: 160 MHz
 	VHT operation:
 		 * channel width: 1 (80 MHz)
+		 * center freq segment 1: 155
+		 * center freq segment 2: 0
 `
 
 func TestDiscoverInterface(t *testing.T) {
@@ -66,6 +68,42 @@ func TestFrequencyAndBandwidthFallback(t *testing.T) {
 	want := &message{SSID: "basic", Bandwidth: "20 MHz", Channel: "36"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("parseScan() = %#v, want %#v", got, want)
+	}
+}
+
+func TestRevisedVHTSignalingFor160MHz(t *testing.T) {
+	output := `BSS 58:11:22:51:bd:e4(on wlan0)
+	freq: 5300.0
+	SSID: ASUS_5G
+	HT operation:
+		 * primary channel: 60
+		 * secondary channel offset: above
+	VHT capabilities:
+		Supported Channel Width: 160 MHz
+	VHT operation:
+		 * channel width: 1 (80 MHz)
+		 * center freq segment 1: 58
+		 * center freq segment 2: 50
+`
+	got, err := parseScan(output, "ASUS_5G")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &message{SSID: "ASUS_5G", Bandwidth: "160 MHz", Channel: "60"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("parseScan() = %#v, want %#v", got, want)
+	}
+}
+
+func TestRevisedVHTSignalingFor80Plus80MHz(t *testing.T) {
+	block := `
+	VHT operation:
+		 * channel width: 1 (80 MHz)
+		 * center freq segment 1: 42
+		 * center freq segment 2: 106
+`
+	if got := extractBandwidth(block); got != "80+80 MHz" {
+		t.Fatalf("extractBandwidth() = %q, want 80+80 MHz", got)
 	}
 }
 

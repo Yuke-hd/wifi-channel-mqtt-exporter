@@ -162,6 +162,17 @@ var bandwidthPatterns = []*regexp.Regexp{
 }
 
 var offsetPattern = regexp.MustCompile(`(?i)secondary channel offset:\s*(above|below|no secondary)`)
+var centerSegment1Pattern = regexp.MustCompile(`(?mi)^\s*\*\s*center freq segment 1:\s*(\d+)\s*$`)
+var centerSegment2Pattern = regexp.MustCompile(`(?mi)^\s*\*\s*center freq segment 2:\s*(\d+)\s*$`)
+
+func extractCenterSegment(pattern *regexp.Regexp, block string) (int, bool) {
+	match := pattern.FindStringSubmatch(block)
+	if match == nil {
+		return 0, false
+	}
+	segment, err := strconv.Atoi(match[1])
+	return segment, err == nil
+}
 
 func extractBandwidth(block string) string {
 	maxWidth := 0
@@ -172,6 +183,18 @@ func extractBandwidth(block string) string {
 				maxWidth = width
 			}
 		}
+	}
+	segment1, hasSegment1 := extractCenterSegment(centerSegment1Pattern, block)
+	segment2, hasSegment2 := extractCenterSegment(centerSegment2Pattern, block)
+	if hasSegment1 && hasSegment2 && segment2 != 0 {
+		difference := segment1 - segment2
+		if difference < 0 {
+			difference = -difference
+		}
+		if difference == 8 {
+			return "160 MHz"
+		}
+		return "80+80 MHz"
 	}
 	if match := offsetPattern.FindStringSubmatch(block); match != nil {
 		width := 40
